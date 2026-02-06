@@ -1,0 +1,7 @@
+## Template used by install.sh
+tunnel: "{{CLOUDFLARED_TUNNEL_ID}}"
+credentials-file: "/etc/cloudflared/{{CLOUDFLARED_TUNNEL_ID}}.json"
+ingress:
+  - hostname: "{{CLOUDFLARED_FQDN}}"
+    service: http://app:8000
+  - service: http_status:404

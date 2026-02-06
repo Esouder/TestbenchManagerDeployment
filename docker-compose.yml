@@ -1,0 +1,45 @@
+services:
+  app:
+    image: ghcr.io/esouder/testbenchmanager:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - config-data:/config
+    command: [ "--config-root", "/config/current" ]
+    restart: unless-stopped
+    depends_on:
+      git-sync:
+        condition: service_healthy
+
+  git-sync:
+    image: registry.k8s.io/git-sync/git-sync:v4.2.3
+    restart: unless-stopped
+    user: root
+    environment:
+      - GITSYNC_REPO=https://github.com/Esouder/TestbenchConfigs
+      - GITSYNC_REF=${GIT_BRANCH:-master}
+      - GITSYNC_ROOT=/config
+      - GITSYNC_LINK=current
+      - GITSYNC_PERIOD=60s
+      - GITSYNC_ONE_TIME=false
+    volumes:
+      - config-data:/config
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -d /config/current"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: [ "tunnel", "--config", "/etc/cloudflared/config.yml", "run" ]
+    restart: unless-stopped
+    profiles:
+      - cloudflared
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on:
+      - app
+
+volumes:
+  config-data:
